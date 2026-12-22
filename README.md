@@ -15,17 +15,21 @@ Produces two executables:
 Environment variables:
 - `GOOGLE_SERVICE_ACCOUNT_JSON` Service account JSON content for accessing the Google Sheet.
 - `GOOGLE_SHEET_ID` Google sheet ID.
-- `CMC_API_KEY` Coinmarketcap.com API key. If you run the AWS lambda every 5min, you stay
+- `CMC_API_KEY` Coinmarketcap.com API key. The AWS lambda runs every 6min, which stays
  within the free plan limits.
 
 Makefile targets:
 - `build-aws-lambda`: build x86-64 executable to be deployed to AWS lambda
-- `deploy-aws-lambda`: create all needed AWS resources and deploy lambda binary. Resources include:
-  - IAM role
-  - IAM role policy
-  - lambda function
-  - events rule for scheduling function to run function every 5min
-- `undeploy-aws-lambda`: destroy all AWS resources created by `deploy-aws-lambda`
+- `deploy-aws-lambda`: create or update all needed AWS resources in eu-north-1 (`aws-setup.sh -c`).
+  Safe to re-run: missing resources are created and existing ones are brought in line with the
+  settings at the top of `aws-setup.sh`. Lambda environment variables are read from `.env.aws.json`.
+  Resources:
+  - IAM role `crypto-values-role` with the AWS managed basic execution policy
+  - CloudWatch log group `/aws/lambda/crypto-values` with 30 day retention
+  - lambda function `crypto-values` (deployed from `target/lambda/lambda-handler/bootstrap.zip` on first create)
+  - EventBridge rule `crypto-values_scheduled` running the function every 6min
+- `update-aws-lambda`: upload a new build of the lambda binary
+- `undeploy-aws-lambda`: destroy all AWS resources created by `deploy-aws-lambda` (`aws-setup.sh -d`)
 - `build-cli`: build CLI executable
 
 
